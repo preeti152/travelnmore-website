@@ -838,7 +838,7 @@ em { font-style: italic; }
    PETROL & GOLD — richer, warmer, more cinematic surfaces
    ========================================================================== */
 body { background: radial-gradient(1200px 700px at 85% -10%, rgba(214, 176, 122, 0.08), transparent 60%), var(--bg); }
-.section:not(.on-ink):not(.on-deep):not(.on-paper) { background: radial-gradient(900px 520px at 100% 0%, rgba(214, 176, 122, 0.07), transparent 65%), radial-gradient(800px 500px at 0% 100%, rgba(40, 110, 110, 0.12), transparent 60%); }
+.section:not(.on-ink):not(.on-deep):not(.on-paper):not(.on-ember) { background: radial-gradient(900px 520px at 100% 0%, rgba(214, 176, 122, 0.07), transparent 65%), radial-gradient(800px 500px at 0% 100%, rgba(40, 110, 110, 0.12), transparent 60%); }
 .on-paper { background: radial-gradient(1000px 600px at 0% 0%, rgba(214, 176, 122, 0.09), transparent 60%), linear-gradient(180deg, #102a30, #0e252a); }
 .on-deep { background: radial-gradient(900px 600px at 100% 100%, rgba(214, 176, 122, 0.14), transparent 60%), linear-gradient(160deg, #173733, #10282a); }
 .on-ink { background: radial-gradient(900px 600px at 0% 0%, rgba(214, 176, 122, 0.1), transparent 60%), var(--ink); }
@@ -1042,3 +1042,76 @@ body { background: radial-gradient(1200px 700px at 85% -10%, rgba(214, 176, 122,
 /* lining numerals for clocks, counters and chapter numbers */
 .clock__t, .chapter__num, .dk__n, .deck-ctrl__count, .hero__count, .eyebrow__n, .step__n, .al__i, .zig__n, .results-meta strong, .facts dd, .region__n { font-variant-numeric: lining-nums tabular-nums; font-feature-settings: "lnum" 1, "tnum" 1; }
 @media (max-width: 800px) { .chapter__num { position: static; font-size: 5.2rem; margin-bottom: 6px; } }
+
+/* ==========================================================================
+   v4 — COLOUR RHYTHM, SPEED, TOUCH
+   ========================================================================== */
+
+/* ---- Performance: no animated filters / heavy blur on large layers ---- */
+.dk__img { filter: none; }
+.dk::before { content: ""; position: absolute; inset: 0; z-index: -1; background: rgba(7, 21, 24, 0.55); opacity: 1; transition: opacity 1s var(--ease); }
+.dk.is-on::before { opacity: 0; }
+.dk { contain: layout paint; }
+.hdr.is-scrolled { background: rgba(10, 28, 32, 0.95); backdrop-filter: none; -webkit-backdrop-filter: none; }
+.subnav { background: rgba(10, 28, 32, 0.96); backdrop-filter: none; }
+.mnav-open .hdr { backdrop-filter: none; }
+[data-parallax] { will-change: transform; }
+
+/* ---- Scroll progress ---- */
+.progress { position: fixed; top: 0; left: 0; right: 0; height: 3px; z-index: 120; background: var(--gold-grad); transform-origin: 0 50%; transform: scaleX(0); pointer-events: none; }
+
+/* ---- Hero badge: rotating emblem seal ---- */
+.hero__badge { position: absolute; right: clamp(24px, 4.6vw, 72px); bottom: 118px; z-index: 3; width: 132px; height: 132px; display: grid; place-items: center; }
+.hero__badge svg { position: absolute; inset: 0; width: 100%; height: 100%; animation: spin 38s linear infinite; }
+.hero__badge text { font-family: var(--f-sans); font-size: 11.5px; font-weight: 500; letter-spacing: 0.1em; fill: var(--gold-hi); }
+.hero__badge::before { content: ""; position: absolute; inset: 14px; border-radius: 50%; background: rgba(7, 21, 24, 0.55); border: 1px solid rgba(236, 208, 156, 0.35); }
+.hero__badge img { position: relative; width: 46px; height: 46px; }
+@keyframes spin { to { transform: rotate(360deg); } }
+@media (max-width: 1280px) { .hero__badge { display: none; } }
+
+/* ---- Gold band: the colour pop ---- */
+.band { position: relative; z-index: 2; overflow: hidden; background: var(--gold-grad); color: var(--ink); padding: clamp(16px, 2.2vw, 28px) 0; user-select: none; }
+.band__row { display: flex; width: max-content; animation: band 60s linear infinite; }
+.band__row--rev { animation-direction: reverse; animation-duration: 80s; margin-top: 4px; }
+.band__t { display: flex; align-items: center; gap: clamp(20px, 3vw, 46px); padding-right: clamp(20px, 3vw, 46px); font-family: var(--f-display); font-style: italic; font-weight: 300; font-size: clamp(2.8rem, 6.6vw, 6.8rem); line-height: 1.04; white-space: nowrap; }
+.band__t b { font-weight: 300; }
+.band__t .spark { width: 0.36em; height: 0.36em; flex: none; color: var(--ink); }
+.band__row--out .band__t { font-style: normal; font-size: clamp(1.5rem, 3vw, 3rem); letter-spacing: 0.04em; text-transform: uppercase; }
+.band__row--out .band__t b { color: transparent; -webkit-text-stroke: 1px rgba(7, 21, 24, 0.85); }
+.band:hover .band__row { animation-play-state: paused; }
+@keyframes band { to { transform: translateX(-50%); } }
+
+/* ---- Ember section: warm colour against the teal ---- */
+.section.on-ember, .on-ember { background: radial-gradient(1000px 560px at 100% 0%, rgba(255, 196, 120, 0.2), transparent 60%), linear-gradient(165deg, #ab4b22 0%, #7c3217 55%, #5f240f 100%); color: var(--ivory); }
+.on-ember .eyebrow { color: var(--ivory); }
+.on-ember .eyebrow .spark { color: #ffe0a8; }
+.on-ember .eyebrow__n { color: rgba(255, 240, 220, 0.72); }
+.on-ember .h2 em { color: #ffe0a8; }
+.on-ember .lede { color: rgba(255, 244, 230, 0.86); }
+.on-ember .link-arrow { color: var(--ivory); }
+.on-ember .link-arrow:hover { color: #ffe0a8; }
+.on-ember .al, .on-ember .al li { border-color: rgba(255, 236, 210, 0.3); }
+.on-ember .al__i { color: #ffe0a8; }
+.on-ember .al__d { color: rgba(255, 244, 230, 0.82); }
+.on-ember .al__a { border-color: rgba(255, 236, 210, 0.45); }
+.on-ember .al a:hover .al__t, .on-ember .al a:focus-visible .al__t { color: #ffe0a8; }
+.on-ember .al.is-hov a { opacity: 0.4; }
+
+/* ---- Deck: drag affordance ---- */
+.deck { touch-action: pan-y; -webkit-user-select: none; user-select: none; }
+.dk__img { -webkit-user-drag: none; pointer-events: none; }
+.has-dcur .deck { cursor: none; }
+.has-dcur .deck a, .has-dcur .deck .dk__body * { cursor: pointer; }
+.dcur { position: fixed; left: 0; top: 0; z-index: 70; width: 86px; height: 86px; margin: -43px 0 0 -43px; border-radius: 50%; display: grid; place-items: center; background: var(--gold-grad); color: var(--ink); font-size: 11px; font-weight: 600; letter-spacing: 0.2em; text-transform: uppercase; pointer-events: none; opacity: 0; scale: 0.4; transition: opacity 0.3s, scale 0.4s var(--ease); box-shadow: 0 18px 40px -14px rgba(0, 0, 0, 0.6); will-change: transform; }
+.dcur.is-on { opacity: 1; scale: 1; }
+.deck-ctrl__hint { font-size: 12px; letter-spacing: 0.2em; text-transform: uppercase; color: var(--mute); }
+@media (max-width: 640px) { .deck-ctrl__hint { display: none; } }
+
+/* ---- Mobile persistent CTA ---- */
+.plan-fab { position: fixed; left: 50%; bottom: 18px; z-index: 79; translate: -50% 160%; padding: 14px 26px; border-radius: 999px; background: var(--gold-grad); color: var(--ink); font-size: 12px; font-weight: 600; letter-spacing: 0.2em; text-transform: uppercase; white-space: nowrap; box-shadow: 0 18px 40px -14px rgba(0, 0, 0, 0.65); transition: translate 0.55s var(--ease); }
+.plan-fab.is-on { translate: -50% 0; }
+@media (min-width: 900px) { .plan-fab { display: none; } }
+@media (max-width: 899px) { .wa-fab { bottom: 18px; right: 14px; } }
+.section.on-ember { background: radial-gradient(1000px 560px at 100% 0%, rgba(255, 196, 120, 0.2), transparent 60%), linear-gradient(165deg, #ab4b22 0%, #7c3217 55%, #5f240f 100%); }
+.on-ember .al.is-hov a.is-active { opacity: 1; }
+.mfloat { margin: -190px 0 0 70px; }

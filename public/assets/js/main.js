@@ -47,9 +47,14 @@
 
   /* ---------------- Header ---------------- */
   const hdr = $("[data-hdr]");
-  let lastY = scrollY;
+  const bar = $("[data-progress]"), planFab = $("[data-plan-fab]");
+  const noFab = /^\/(contact|wishlist)/.test(location.pathname);
+  let lastY = scrollY, tick = false;
   const onScroll = () => {
-    const y = scrollY;
+    tick = false;
+    const y = scrollY, max = document.documentElement.scrollHeight - innerHeight;
+    if (bar) bar.style.transform = "scaleX(" + (max > 0 ? Math.min(1, y / max).toFixed(4) : 0) + ")";
+    if (planFab && !noFab) planFab.classList.toggle("is-on", y > 700 && y < max - 500);
     if (hdr) {
       hdr.classList.toggle("is-scrolled", y > 40);
       if (Math.abs(y - lastY) > 6) {
@@ -60,7 +65,7 @@
       }
     }
   };
-  addEventListener("scroll", onScroll, { passive: true });
+  addEventListener("scroll", () => { if (!tick) { tick = true; requestAnimationFrame(onScroll); } }, { passive: true });
   onScroll();
 
   /* Mega menu */
@@ -161,6 +166,8 @@
       if (Math.abs(dx) > 50) show(i + (dx < 0 ? 1 : -1));
       sx = null;
     });
+    const warm = () => $$("img[data-srcset]", hero).forEach((im) => { im.srcset = im.dataset.srcset; im.src = im.dataset.src; im.removeAttribute("data-srcset"); });
+    if (document.readyState === "complete") setTimeout(warm, 600); else addEventListener("load", () => setTimeout(warm, 600), { once: true });
     if (reduce) hero.classList.add("is-paused");
     schedule();
   }
@@ -209,11 +216,15 @@
     });
     split(man);
     words = $$(".w", man);
+    let prevLit = 0;
     const run = () => {
       const r = man.getBoundingClientRect(), vh = innerHeight;
       const p = Math.min(1, Math.max(0, (vh * 0.82 - r.top) / (r.height + vh * 0.3)));
       const lit = Math.round(p * words.length * 1.08);
-      words.forEach((w, i) => w.classList.toggle("is-lit", i < lit));
+      if (lit === prevLit) return;
+      const lo = Math.max(0, Math.min(lit, prevLit)), hi = Math.min(words.length, Math.max(lit, prevLit));
+      for (let i = lo; i < hi; i++) words[i].classList.toggle("is-lit", i < lit);
+      prevLit = lit;
     };
     if (reduce) words.forEach((w) => w.classList.add("is-lit"));
     else { addEventListener("scroll", run, { passive: true }); addEventListener("resize", run); run(); }
@@ -226,7 +237,7 @@
     const count = $("[data-dk-count]", wrap), toggle = $("[data-dk-toggle]", wrap);
     const MS = +deck.dataset.ms || 5200;
     deck.style.setProperty("--dk-ms", MS + "ms");
-    let idx = 0, playing = !reduce, visible = false, hold = false, timer = null, hoverT = null;
+    let idx = 0, playing = !reduce, visible = false, hold = false, timer = null, hoverT = null, quietUntil = 0;
     const fine = matchMedia("(hover: hover) and (pointer: fine)").matches;
     const pad = (n) => String(n + 1).padStart(2, "0");
     const schedule = () => {
@@ -246,15 +257,42 @@
       void deck.offsetWidth;
       cards[idx].classList.add("is-play");
       if (count) count.textContent = pad(idx);
-      if (user) hold = false;
+      if (user) { hold = false; quietUntil = performance.now() + 1100; }
       schedule();
     };
+    let sx = null, sy = 0, dragged = false;
+    deck.addEventListener("pointerdown", (e) => {
+      if (e.button > 0 || e.target.closest("a, .round-btn")) return;
+      sx = e.clientX; sy = e.clientY; dragged = false;
+    });
+    addEventListener("pointermove", (e) => { if (sx !== null && Math.abs(e.clientX - sx) > 12) dragged = true; }, { passive: true });
+    addEventListener("pointerup", (e) => {
+      if (sx === null) return;
+      const dx = e.clientX - sx, dy = e.clientY - sy;
+      sx = null;
+      if (Math.abs(dx) > 55 && Math.abs(dx) > Math.abs(dy) * 1.3) show(idx + (dx < 0 ? 1 : -1), true);
+    });
+    addEventListener("pointercancel", () => { sx = null; });
+    const chip = $("[data-dcur]", wrap);
+    if (chip && fine && !reduce) {
+      d.classList.add("has-dcur");
+      let label = "Drag";
+      deck.addEventListener("pointermove", (e) => {
+        const over = e.target.closest("a, .dk__body *, .round-btn");
+        chip.classList.toggle("is-on", !over);
+        const card = e.target.closest("[data-dk]");
+        const want = card && !card.classList.contains("is-on") ? "Open" : "Drag";
+        if (want !== label) { label = want; chip.textContent = want; }
+        chip.style.transform = "translate3d(" + e.clientX + "px, " + e.clientY + "px, 0)";
+      }, { passive: true });
+      deck.addEventListener("pointerleave", () => chip.classList.remove("is-on"));
+    }
     cards.forEach((c, k) => {
-      $(".dk__hit", c).addEventListener("click", () => show(k, true));
+      $(".dk__hit", c).addEventListener("click", () => { if (dragged) { dragged = false; return; } show(k, true); });
       if (fine) c.addEventListener("pointerenter", () => {
         if (k === idx) return;
         clearTimeout(hoverT);
-        hoverT = setTimeout(() => show(k), 140);
+        hoverT = setTimeout(() => { if (performance.now() >= quietUntil) show(k); }, 140);
       });
       c.addEventListener("pointerleave", () => clearTimeout(hoverT));
     });

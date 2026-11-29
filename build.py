@@ -47,6 +47,12 @@ def img(key, alt="", sizes="100vw", widths=(480, 768, 1080, 1440, 1920, 2560), c
     return f'<img{c} src="{U(key, mid)}" srcset="{srcset}" sizes="{sizes}" alt="{esc(alt)}" {load} {extra}>'
 
 
+def img_defer(key, alt="", sizes="100vw", widths=(768, 1080, 1440, 1920, 2560)):
+    """Image whose network request is started by JS after first paint (keeps LCP fast)."""
+    srcset = ", ".join(f"{U(key, w)} {w}w" for w in widths)
+    return f'<img data-srcset="{srcset}" data-src="{U(key, widths[2])}" sizes="{sizes}" alt="{esc(alt)}" decoding="async">'
+
+
 def icon(name, cls="i"):
     return f'<svg class="{cls}" aria-hidden="true"><use href="#i-{name}"/></svg>'
 
@@ -371,11 +377,12 @@ def footer():
   </div>
 </footer>
 <a class="wa-fab" href="#" data-config="whatsapp" data-config-hide aria-label="Chat with us on WhatsApp">{icon('chat')}<span>Chat with us</span></a>
+<a class="plan-fab" href="/contact/" data-plan-fab>Plan a journey</a>
 <div class="toast" role="status" aria-live="polite" data-toast></div>
 <div class="lightbox" data-lightbox hidden><button class="lightbox__x" type="button" aria-label="Close" data-lb-close>{icon('close')}</button><button class="lightbox__nav lightbox__nav--p" type="button" aria-label="Previous" data-lb-prev>{icon('chev-l')}</button><img alt="" data-lb-img><button class="lightbox__nav lightbox__nav--n" type="button" aria-label="Next" data-lb-next>{icon('chev')}</button><p class="lightbox__cap" data-lb-cap></p></div>'''
 
 
-def write_page(path, title, desc, body, *, active="", over=True, og_img=None, jsonld=None, noindex=False):
+def write_page(path, title, desc, body, *, active="", over=True, og_img=None, jsonld=None, noindex=False, head_extra=""):
     full_title = title if title.startswith("Travel N More") else f"{title} — Travel N More"
     canon = SITE["url"].rstrip("/") + path
     og = U(og_img, 1200, 630).replace("&amp;", "&") if og_img else SITE["url"].rstrip("/") + "/assets/brand/og.jpg"
@@ -403,9 +410,11 @@ def write_page(path, title, desc, body, *, active="", over=True, og_img=None, js
 <link rel="stylesheet" href="/assets/css/styles.css?v={VERSION}">
 <script>document.documentElement.classList.replace('no-js','js');if(matchMedia('(prefers-reduced-motion: reduce)').matches)document.documentElement.classList.add('reduce');</script>
 {ld}
+{head_extra}
 </head>
 <body>
 <a class="skip" href="#main">Skip to content</a>
+<div class="progress" aria-hidden="true" data-progress></div>
 {SPRITE}
 {header(active, over)}
 <main id="main">
@@ -436,7 +445,11 @@ HERO_SLIDES = [
 def build_home():
     slides = "".join(
         f'<div class="hero__slide{" is-on" if i == 0 else ""}" data-slide data-caption="{esc(c)}" data-place="{esc(p)}">'
-        f'{img(k, c, "100vw", (768, 1080, 1440, 1920, 2560), eager=(i == 0))}</div>' for i, (k, c, p) in enumerate(HERO_SLIDES))
+        + (img(k, c, "100vw", (768, 1080, 1440, 1920, 2560), eager=True) if i == 0 else img_defer(k, c, "100vw")) + '</div>'
+        for i, (k, c, p) in enumerate(HERO_SLIDES))
+    first_key = HERO_SLIDES[0][0]
+    preload = ('<link rel="preload" as="image" href="' + U(first_key, 1440) + '" imagesrcset="'
+               + ", ".join(f"{U(first_key, w)} {w}w" for w in (768, 1080, 1440, 1920, 2560)) + '" imagesizes="100vw" fetchpriority="high">')
     dots = "".join(f'<button type="button" class="hero__dot{" is-on" if i == 0 else ""}" data-dot="{i}" aria-label="Show slide {i + 1}: {esc(p)}"><i></i></button>' for i, (_, _, p) in enumerate(HERO_SLIDES))
     dest_opts = "".join(f'<option value="{d["slug"]}">{esc(d["name"])}</option>' for d in DESTINATIONS)
     style_opts = "".join(f'<option value="{k}">{esc(v["name"])}</option>' for k, v in STYLES.items())
@@ -458,6 +471,10 @@ def build_home():
       <div class="finder__f"><label for="fd-month">{icon('calendar')}When</label><select id="fd-month" name="month"><option value="">Any month</option>{month_opts}</select></div>
       <button class="btn btn--gold finder__go" type="submit">{icon('search')}<span>Find journeys</span></button>
     </form>
+  </div>
+  <div class="hero__badge" aria-hidden="true">
+    <svg viewBox="0 0 200 200"><defs><path id="bp" d="M100,100 m-80,0 a80,80 0 1,1 160,0 a80,80 0 1,1 -160,0"/></defs><text><textPath href="#bp" textLength="498" lengthAdjust="spacing">TRAVEL N MORE · BESPOKE JOURNEYS · </textPath></text></svg>
+    <img src="/assets/brand/emblem-256.webp" alt="" width="46" height="46">
   </div>
   <div class="hero__meta wrap">
     <p class="hero__caption" data-caption><span data-place>{HERO_SLIDES[0][2]}</span><em data-cap>{HERO_SLIDES[0][1]}</em></p>
@@ -502,9 +519,10 @@ def build_home():
     {sec_head('Destinations', 'Places that <em>stay</em> with you.', f'{len(DESTINATIONS)} destinations we know by heart — and the experience to plan almost anywhere else.', ('Explore all destinations', '/destinations/'), '02')}
   </div>
   <div class="wrap">
-    <div class="deck" data-deck data-ms="5200" role="group" aria-label="Featured destinations">{''.join(cards)}</div>
+    <div class="deck" data-deck data-ms="5200" role="group" aria-label="Featured destinations — drag or swipe to move">{''.join(cards)}</div>
+    <div class="dcur" aria-hidden="true" data-dcur>Drag</div>
     <div class="deck-ctrl">
-      <span class="deck-ctrl__count"><b data-dk-count>01</b> / {n:02d}</span>
+      <span class="deck-ctrl__count"><b data-dk-count>01</b> / {n:02d}</span><span class="deck-ctrl__hint">Drag, swipe or use the arrows</span>
       <div class="deck-ctrl__btns">
         <button type="button" class="round-btn" data-dk-prev aria-label="Previous destination">{icon('chev-l')}</button>
         <button type="button" class="round-btn" data-dk-toggle aria-pressed="true" aria-label="Pause the slideshow"><svg class="i" aria-hidden="true"><use href="#i-pause"/></svg></button>
@@ -513,6 +531,13 @@ def build_home():
     </div>
   </div>
 </section>'''
+
+    band_dest = [DEST[x]["name"] for x in ("maldives", "rajasthan", "japan", "greece", "kerala", "bali", "switzerland", "east-africa")]
+    band_styles = [v["name"] for v in STYLES.values()]
+    sp = '<svg class="spark" aria-hidden="true"><use href="#i-spark"/></svg>'
+    trk1 = '<span class="band__t">' + "".join(f"<b>{esc(n)}</b>{sp}" for n in band_dest) + '</span>'
+    trk2 = '<span class="band__t">' + "".join(f"<b>{esc(n)}</b>{sp}" for n in band_styles) + '</span>'
+    band = f'<div class="band" aria-hidden="true"><div class="band__row">{trk1}{trk1}</div><div class="band__row band__row--out band__row--rev">{trk2}{trk2}</div></div>'
 
     chapters_data = [
         ("001", "The Collection · Journeys", "Composed to <em>measure.</em>",
@@ -547,7 +572,7 @@ def build_home():
   <span class="al__thumb">{img(v['img'], '', '80px', (240,))}</span>
   <span class="al__i">{romans[i]}.</span><span class="al__t">{esc(v['name'])}</span><span class="al__d">{esc(v['line'])}</span><span class="al__a">{icon('arrow')}</span></a></li>''')
         floats.append(img(v['img'], '', '340px', (480, 768)))
-    mood = f'''<section class="section mood on-paper">
+    mood = f'''<section class="section mood on-ember" data-theme="dark">
   <div class="wrap">
     {sec_head('Journeys by mood', 'How do you want to <em>feel?</em>', 'Start with a feeling, not a brochure. Glide over the list — each name opens a collection of journeys.', ('All journeys', '/journeys/'), '03')}
     <ul class="al" data-al>{''.join(mood_items)}</ul>
@@ -632,11 +657,11 @@ def build_home():
   </div>
 </section>'''
 
-    body = hero + manifesto + deck + chapters + mood + sig + more + season + clocks + process + journal + cta_band()
+    body = hero + manifesto + deck + band + chapters + mood + sig + more + season + clocks + process + journal + cta_band()
     ld = {"@context": "https://schema.org", "@type": "TravelAgency", "name": "Travel N More", "url": SITE["url"],
           "logo": SITE["url"].rstrip("/") + "/assets/brand/icon-512.png", "description": SITE["description"],
           "image": SITE["url"].rstrip("/") + "/assets/brand/og.jpg"}
-    write_page("/", "Travel N More — Bespoke journeys, beautifully arranged", SITE["description"], body, active="home", jsonld=ld)
+    write_page("/", "Travel N More — Bespoke journeys, beautifully arranged", SITE["description"], body, active="home", jsonld=ld, head_extra=preload)
 
 
 def build_journeys():
