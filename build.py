@@ -255,6 +255,7 @@ SPRITE = '''<svg width="0" height="0" style="position:absolute" aria-hidden="tru
 <symbol id="i-compass" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M15.5 8.5l-2 5-5 2 2-5z"/></symbol>
 <symbol id="i-check" viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></symbol>
 <symbol id="i-sliders" viewBox="0 0 24 24"><path d="M4 7h10M18 7h2M4 17h4M12 17h8"/><circle cx="16" cy="7" r="2"/><circle cx="10" cy="17" r="2"/></symbol>
+<symbol id="i-pause" viewBox="0 0 24 24"><path d="M9 6v12M15 6v12"/></symbol>
 <symbol id="i-expand" viewBox="0 0 24 24"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></symbol>
 </svg>'''
 
@@ -439,16 +440,17 @@ def build_home():
     dots = "".join(f'<button type="button" class="hero__dot{" is-on" if i == 0 else ""}" data-dot="{i}" aria-label="Show slide {i + 1}: {esc(p)}"><i></i></button>' for i, (_, _, p) in enumerate(HERO_SLIDES))
     dest_opts = "".join(f'<option value="{d["slug"]}">{esc(d["name"])}</option>' for d in DESTINATIONS)
     style_opts = "".join(f'<option value="{k}">{esc(v["name"])}</option>' for k, v in STYLES.items())
-    month_opts = "".join(f'<option value="{i}">{["January","February","March","April","May","June","July","August","September","October","November","December"][i-1]}</option>' for i in range(1, 13))
+    MN = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"]
+    month_opts = "".join(f'<option value="{i}">{MN[i - 1]}</option>' for i in range(1, 13))
 
-    hero = f'''<section class="hero" data-hero data-theme="dark">
+    hero = f'''<section class="hero hero--center" data-hero data-theme="dark">
   <div class="hero__slides">{slides}</div>
   <div class="hero__shade"></div>
   <div class="wrap hero__inner">
     <div class="hero__copy">
-      {eyebrow('A bespoke travel studio')}
+      <p class="hero__pre"><i></i>The art of travel<i></i></p>
       <h1 class="hero__title"><span class="hero__line"><span>Journeys,</span></span> <span class="hero__line"><span><em>beautifully</em> arranged.</span></span></h1>
-      <p class="hero__lede">Tailor-made holidays across India, Asia, Europe and beyond — with the flights, stays, visas and every little detail handled by one team.</p>
+      <p class="hero__lede">A bespoke travel studio. Tailor-made journeys across India, Asia, Europe and beyond — with every flight, stay and visa handled by one team.</p>
     </div>
     <form class="finder" action="/journeys/" method="get" data-finder>
       <div class="finder__f"><label for="fd-dest">{icon('pin')}Where</label><select id="fd-dest" name="dest"><option value="">Anywhere</option>{dest_opts}</select></div>
@@ -464,69 +466,103 @@ def build_home():
   </div>
 </section>'''
 
-    pillars = [
-        ("compass", "Tailor-made", "Never off-the-shelf. Every route, room and pace shaped around you."),
-        ("plane", "One team for everything", "Flights, stays, visas, transfers and experiences — all in one place."),
-        ("chat", "A real person", "One planner from first idea to the flight home, a message away."),
-        ("heart", "Planned with care", "Hotels and guides chosen for character, comfort and good hosting."),
-    ]
-    pill = "".join(f'<li data-reveal data-delay="{i}">{icon(ic)}<div><p class="pillar__t">{t}</p><p class="pillar__d">{d}</p></div></li>' for i, (ic, t, d) in enumerate(pillars))
-
-    intro = f'''<section class="section intro">
-  <div class="wrap intro__grid">
-    <div class="intro__copy" data-reveal>
-      {eyebrow('Our approach', '01')}
-      <h2 class="h2">Not just trips.<br><em>Stories</em> you'll keep telling.</h2>
-      <p class="lede">We design journeys the way a tailor cuts cloth — to measure. You tell us how you like to travel; we shape the route, choose stays with soul, find the guides who make places come alive, and take care of the paperwork in between.</p>
-      <p class="body">The result feels effortless because every detail has been thought through: the right room, the right pace, the quiet table at sunset.</p>
-      <a class="link-arrow" href="/about/">Our story {icon('arrow')}</a>
-    </div>
-    <div class="intro__art">
-      <figure class="intro__a" data-reveal="clip">{img('garden_pool', 'A garden pool villa surrounded by tropical plants', '(max-width: 900px) 70vw, 34vw', (480, 768, 1080, 1440))}</figure>
-      <figure class="intro__b" data-reveal="clip" data-delay="2">{img('dining', 'A beautifully plated dinner at a candlelit table', '(max-width: 900px) 46vw, 20vw', (480, 768, 1080))}</figure>
-      <div class="intro__badge" data-reveal data-delay="3"><img src="/assets/brand/emblem-256.webp" alt="" width="56" height="56" loading="lazy"><span>Designed<br>to measure</span></div>
-    </div>
-  </div>
-</section>'''
-
-    counts = {k: sum(1 for j in JOURNEYS if k in j["styles"]) for k in STYLES}
-    style_cards = "".join(f'''<a class="scard" href="/journeys/?style={k}" data-reveal data-delay="{min(i, 4)}">
-  <figure class="scard__media">{img(v['img'], '', '(max-width: 700px) 72vw, 22vw', (480, 768, 1080))}</figure>
-  <div class="scard__body"><p class="scard__n">{counts[k]:02d} journeys</p><h3 class="scard__t">{esc(v['name'])}</h3><p class="scard__d">{esc(v['line'])}</p></div>
-</a>''' for i, (k, v) in enumerate(STYLES.items()))
-    collections = f'''<section class="section collections">
-  <div class="wrap">{sec_head('Curated collections', 'Start with a <em>feeling.</em>', 'Choose the mood of your journey and we will find the places, pace and people to match.', ('All journeys', '/journeys/'), '02')}</div>
-  <div class="hscroll" data-hscroll>
-    <div class="hscroll__track" data-hscroll-track>{style_cards}</div>
-    <div class="wrap hscroll__ctrl"><button type="button" class="round-btn" data-hs-prev aria-label="Previous">{icon('chev-l')}</button><button type="button" class="round-btn" data-hs-next aria-label="Next">{icon('chev')}</button><span class="hscroll__bar"><i data-hs-bar></i></span></div>
-  </div>
-</section>'''
-
-    mosaic_slugs = ["maldives", "rajasthan", "japan", "greece", "east-africa"]
-    tiles = []
-    for i, s in enumerate(mosaic_slugs):
-        d = DEST[s]
-        sizes = "(max-width: 900px) 92vw, 50vw" if i == 0 else "(max-width: 900px) 46vw, 25vw"
-        tiles.append(f'''<a class="tile tile--{i}" href="/destinations/{s}/" data-reveal data-delay="{i}">
-  {img(d['img'], d['name'], sizes, (480, 768, 1080, 1440, 1920))}
-  <span class="tile__body"><small>{esc(d['country'])}</small><strong>{esc(d['name'])}</strong><em>{esc(d['tagline'])}</em><span class="tile__season">{icon('calendar')}Best {esc(months_label(d['ideal']))}</span></span>
-</a>''')
-    mosaic = f'''<section class="section dests">
+    manifesto = f'''<section class="section manifesto" data-theme="dark">
   <div class="wrap">
-    {sec_head('Destinations', 'Places that <em>stay</em> with you.', f'{len(DESTINATIONS)} destinations we know by heart — and the experience to plan almost anywhere else.', ('Explore all destinations', '/destinations/'), '03')}
-    <div class="mosaic">{''.join(tiles)}</div>
+    {eyebrow('Our philosophy', '01')}
+    <p class="manifesto__text" data-words>Some trips are booked. <em>Ours are designed.</em> From a villa above the Indian Ocean <span class="pill">{img('mv_villas', '', '240px', (320, 480))}</span> to a quiet lane in old Kyoto <span class="pill pill--o">{img('kyoto_pagoda', '', '240px', (320, 480))}</span> to a houseboat adrift in Kerala <span class="pill">{img('kerala_boat', '', '240px', (320, 480))}</span> we shape every route, room and moment around you, then take care of each flight, visa and transfer in between — so all you have to do is <em>arrive.</em></p>
+    <div class="manifesto__foot" data-reveal>
+      <ul class="tags"><li>Holidays</li><li>Flights</li><li>Stays</li><li>Visas</li><li>Experiences</li></ul>
+      <a class="link-arrow link-arrow--light" href="/about/">Our story {icon('arrow')}</a>
+    </div>
   </div>
 </section>'''
 
-    featured = [j for j in JOURNEYS]
+    deck_slugs = ["maldives", "rajasthan", "japan", "greece", "east-africa", "bali", "switzerland", "kerala"]
+    cards = []
+    for i, sl in enumerate(deck_slugs):
+        d = DEST[sl]
+        on = i == 0
+        cards.append(f'''<article class="dk{' is-on' if on else ''}" data-dk>
+  {img(d['img'], d['name'], '(max-width: 800px) 92vw, 64vw', (768, 1080, 1440, 1920, 2560), cls='dk__img')}
+  <button type="button" class="dk__hit" aria-label="Show {esc(d['name'])}" aria-expanded="{'true' if on else 'false'}"></button>
+  <span class="dk__n">{i + 1:02d}</span>
+  <span class="dk__rot" aria-hidden="true">{esc(d['name'])}</span>
+  <div class="dk__body"{'' if on else ' inert'}>
+    <p class="dk__country">{esc(d['country'])}</p>
+    <h3 class="dk__name">{esc(d['name'])}</h3>
+    <p class="dk__line">{esc(d['tagline'])}</p>
+    <p class="dk__season">{icon('calendar')}Best {esc(months_label(d['ideal']))}</p>
+    <div class="dk__cta"><a class="btn btn--gold btn--sm" href="/destinations/{d['slug']}/">Explore {esc(d['name'])} {icon('arrow')}</a><a class="link-arrow link-arrow--light" href="/contact/?dest={esc(d['name'])}">Plan it</a></div>
+  </div>
+  <i class="dk__bar" aria-hidden="true"></i>
+</article>''')
+    n = len(deck_slugs)
+    deck = f'''<section class="section deck-sec on-ink" data-theme="dark" data-deckwrap>
+  <div class="wrap">
+    {sec_head('Destinations', 'Places that <em>stay</em> with you.', f'{len(DESTINATIONS)} destinations we know by heart — and the experience to plan almost anywhere else.', ('Explore all destinations', '/destinations/'), '02')}
+  </div>
+  <div class="wrap">
+    <div class="deck" data-deck data-ms="5200" role="group" aria-label="Featured destinations">{''.join(cards)}</div>
+    <div class="deck-ctrl">
+      <span class="deck-ctrl__count"><b data-dk-count>01</b> / {n:02d}</span>
+      <div class="deck-ctrl__btns">
+        <button type="button" class="round-btn" data-dk-prev aria-label="Previous destination">{icon('chev-l')}</button>
+        <button type="button" class="round-btn" data-dk-toggle aria-pressed="true" aria-label="Pause the slideshow"><svg class="i" aria-hidden="true"><use href="#i-pause"/></svg></button>
+        <button type="button" class="round-btn" data-dk-next aria-label="Next destination">{icon('chev')}</button>
+      </div>
+    </div>
+  </div>
+</section>'''
+
+    chapters_data = [
+        ("001", "The Collection · Journeys", "Composed to <em>measure.</em>",
+         f"{len(JOURNEYS)} signature itineraries to begin with — and the freedom to change every one. Pace, route, hotels, length: all yours.",
+         "kerala_houseboat", "/journeys/", "Explore journeys"),
+        ("002", "The Collection · Stays", "Rooms with <em>soul.</em>",
+         "Heritage palaces, jungle villas, overwater hideaways. We choose hotels for character and genuine hosting, never just the star rating.",
+         "deck_pool", "/experiences/#honeymoon", "See the experiences"),
+        ("003", "The Collection · Experiences", "Moments no itinerary <em>can hold.</em>",
+         "Private guides, a chef's table, a sunrise safari, a block-printing workshop — the details that turn a trip into a story.",
+         "dining", "/experiences/", "Discover experiences"),
+    ]
+    chs = []
+    for i, (num, eb, title, text, key, href, cta) in enumerate(chapters_data):
+        chs.append(f'''<article class="chapter{' chapter--r' if i % 2 else ''}">
+  <div class="chapter__frame"><div class="chapter__media" data-parallax>{img(key, '', '(max-width: 900px) 100vw, 52vw', (768, 1080, 1440, 1920))}</div></div>
+  <div class="chapter__body" data-reveal>
+    <span class="chapter__num" aria-hidden="true">{num}</span>
+    {eyebrow(eb)}
+    <h2 class="h2">{title}</h2>
+    <p class="lede">{text}</p>
+    <a class="link-arrow link-arrow--light" href="{href}">{cta} {icon('arrow')}</a>
+  </div>
+</article>''')
+    chapters = f'<section class="chapters" data-theme="dark">{"".join(chs)}</section>'
+
+    mood_items = []
+    romans = ["i", "ii", "iii", "iv", "v", "vi", "vii"]
+    floats = []
+    for i, (k, v) in enumerate(STYLES.items()):
+        mood_items.append(f'''<li><a href="/journeys/?style={k}" data-img="{i}">
+  <span class="al__thumb">{img(v['img'], '', '80px', (240,))}</span>
+  <span class="al__i">{romans[i]}.</span><span class="al__t">{esc(v['name'])}</span><span class="al__d">{esc(v['line'])}</span><span class="al__a">{icon('arrow')}</span></a></li>''')
+        floats.append(img(v['img'], '', '340px', (480, 768)))
+    mood = f'''<section class="section mood on-paper">
+  <div class="wrap">
+    {sec_head('Journeys by mood', 'How do you want to <em>feel?</em>', 'Start with a feeling, not a brochure. Glide over the list — each name opens a collection of journeys.', ('All journeys', '/journeys/'), '03')}
+    <ul class="al" data-al>{''.join(mood_items)}</ul>
+  </div>
+  <div class="mfloat" aria-hidden="true" data-mfloat>{''.join(floats)}</div>
+</section>'''
+
     tabs = '<button type="button" class="tab is-on" data-tab="all" aria-pressed="true">All</button>' + "".join(
-        f'<button type="button" class="tab" data-tab="{k}" aria-pressed="false">{esc(n)}</button>' for k, n in REGIONS)
-    cards = "".join(journey_card(j) for j in featured)
-    sig = f'''<section class="section featured on-paper">
+        f'<button type="button" class="tab" data-tab="{k}" aria-pressed="false">{esc(nm)}</button>' for k, nm in REGIONS)
+    jcards = "".join(journey_card(j) for j in JOURNEYS)
+    sig = f'''<section class="section featured">
   <div class="wrap">
     {sec_head('Signature journeys', 'Itineraries to <em>begin</em> with.', 'Each one is a starting point — change the pace, the hotels or the route, and make it entirely yours.', None, '04')}
     <div class="tabs" role="group" aria-label="Filter journeys by region" data-tabs>{tabs}</div>
-    <div class="jgrid jgrid--featured" data-tabgrid>{cards}</div>
+    <div class="jgrid jgrid--featured" data-tabgrid>{jcards}</div>
     <div class="center"><a class="btn btn--outline" href="/journeys/">Explore all {len(JOURNEYS)} journeys {icon('arrow')}</a></div>
   </div>
 </section>'''
@@ -544,19 +580,8 @@ def build_home():
   </div>
 </section>'''
 
-    steps = [("A conversation", "Tell us who's travelling, when, and what you love. We listen for the details that make it yours."),
-             ("Your first draft", "We map an itinerary around you — places, pace, stays and experiences — with options to compare."),
-             ("Refined together", "We fine-tune until it feels right, then book every flight, room, ticket and transfer."),
-             ("Take flight", "Travel with one clear travel document and a planner a message away while you're away.")]
-    st = "".join(f'<li class="step" data-reveal data-delay="{i}"><span class="step__n">0{i + 1}</span><h3 class="h4">{t}</h3><p>{d}</p></li>' for i, (t, d) in enumerate(steps))
-    process = f'''<section class="section process">
-  <div class="wrap">
-    {sec_head('How it works', 'From first idea to <em>take-off.</em>', 'Planning with us is a conversation, not a form. Here is how a journey takes shape.', ('Start the conversation', '/contact/'), '06')}
-    <ol class="steps">{st}</ol>
-  </div>
-</section>'''
-
-    chips = "".join(f'<button type="button" class="mchip" data-month="{i}" aria-pressed="false">{m}</button>' for i, m in enumerate(MONTHS, start=1))
+    MON = MONTHS
+    chips = "".join(f'<button type="button" class="mchip" data-month="{i}" aria-pressed="false">{m}</button>' for i, m in enumerate(MON, start=1))
     scards = "".join(f'''<a class="sdcard" href="/destinations/{d['slug']}/" data-months="{' '.join(map(str, d['ideal']))}">
   {img(d['img'], '', '(max-width: 700px) 44vw, 15vw', (320, 480, 768))}
   <span><strong>{esc(d['name'])}</strong><small>{esc(d['country'])}</small></span>
@@ -564,7 +589,7 @@ def build_home():
     season = f'''<section class="section season on-deep" id="season" data-theme="dark" data-season>
   <div class="wrap">
     <div class="season__head" data-reveal>
-      <div>{eyebrow('Find your season', '07')}<h2 class="h2">Where is <em>perfect</em> in <span data-season-month>January</span>?</h2></div>
+      <div>{eyebrow('Find your season', '06')}<h2 class="h2">Where is <em>perfect</em> in <span data-season-month>January</span>?</h2></div>
       <p class="lede">Pick a month. We'll show the destinations at their very best — weather, festivals and crowds considered.</p>
     </div>
     <div class="mchips" role="group" aria-label="Choose a month">{chips}</div>
@@ -573,12 +598,31 @@ def build_home():
   </div>
 </section>'''
 
-    stays_list = [("mv_villas", "Overwater villas", "Maldives & islands"), ("villa_room", "Heritage & boutique", "Palaces, havelis and characterful hotels"),
-                  ("deck_pool", "Jungle hideaways", "Bali, Kerala and Sri Lanka"), ("cabin", "Mountain retreats", "Alpine chalets and Himalayan lodges")]
-    stays_html = "".join(f'''<figure class="stay" data-reveal data-delay="{i}">{img(k, t, '(max-width: 700px) 80vw, 25vw', (480, 768, 1080))}<figcaption><strong>{t}</strong><span>{s}</span></figcaption></figure>''' for i, (k, t, s) in enumerate(stays_list))
-    stays = f'''<section class="section stays">
-  <div class="wrap">{sec_head('Stays with soul', 'Where you sleep <em>matters.</em>', 'We choose hotels for character, comfort and genuine hospitality — never just the star rating.', None, '08')}
-  <div class="stays__row">{stays_html}</div></div>
+    clocks_data = [("Malé", "Maldives", "Indian/Maldives", "maldives", "Lagoon light"), ("Jaipur", "Rajasthan", "Asia/Kolkata", "rajasthan", "Palace courtyards"),
+                   ("Tokyo", "Japan", "Asia/Tokyo", "japan", "Lantern-lit lanes"), ("Dubai", "UAE", "Asia/Dubai", "dubai", "Desert horizons"),
+                   ("Athens", "Greece", "Europe/Athens", "greece", "Whitewashed evenings"), ("Nairobi", "Kenya", "Africa/Nairobi", "east-africa", "Savanna sky")]
+    ck = "".join(f'''<li><a class="clock" href="/destinations/{sl}/" data-tz="{tz}" data-phase="day">
+  <span class="clock__dot" aria-hidden="true"></span>
+  <span class="clock__city">{city}</span><span class="clock__country">{country}</span>
+  <time class="clock__t" data-clock>--:--</time>
+  <span class="clock__phase" data-phase-label>—</span><span class="clock__line">{line}</span></a></li>''' for city, country, tz, sl, line in clocks_data)
+    clocks = f'''<section class="section clocks on-ink" data-theme="dark">
+  <div class="wrap">
+    {sec_head('Right now', 'The world, <em>in real time.</em>', 'The places we plan, as they are this very minute — so you know what the light looks like before you go.', None, '07')}
+    <ul class="clocks__grid">{ck}</ul>
+  </div>
+</section>'''
+
+    steps = [("A conversation", "Tell us who's travelling, when, and what you love. We listen for the details that make it yours."),
+             ("Your first draft", "We map an itinerary around you — places, pace, stays and experiences — with options to compare."),
+             ("Refined together", "We fine-tune until it feels right, then book every flight, room, ticket and transfer."),
+             ("Take flight", "Travel with one clear travel document and a planner a message away while you're away.")]
+    st = "".join(f'<li class="step" data-reveal data-delay="{i}"><span class="step__n">0{i + 1}</span><h3 class="h4">{t}</h3><p>{d}</p></li>' for i, (t, d) in enumerate(steps))
+    process = f'''<section class="section process">
+  <div class="wrap">
+    {sec_head('How it works', 'From first idea to <em>take-off.</em>', 'Planning with us is a conversation, not a form. Here is how a journey takes shape.', ('Start the conversation', '/contact/'), '08')}
+    <ol class="steps">{st}</ol>
+  </div>
 </section>'''
 
     journal = f'''<section class="section journal-teaser on-paper">
@@ -588,7 +632,7 @@ def build_home():
   </div>
 </section>'''
 
-    body = hero + f'<section class="pillars"><div class="wrap"><ul class="pillars__list">{pill}</ul></div></section>' + intro + collections + mosaic + sig + more + process + season + stays + journal + cta_band()
+    body = hero + manifesto + deck + chapters + mood + sig + more + season + clocks + process + journal + cta_band()
     ld = {"@context": "https://schema.org", "@type": "TravelAgency", "name": "Travel N More", "url": SITE["url"],
           "logo": SITE["url"].rstrip("/") + "/assets/brand/icon-512.png", "description": SITE["description"],
           "image": SITE["url"].rstrip("/") + "/assets/brand/og.jpg"}

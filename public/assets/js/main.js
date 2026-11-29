@@ -190,6 +190,155 @@
     upd();
   });
 
+  /* ---------------- Manifesto: words light up as you read ---------------- */
+  const man = $("[data-words]");
+  if (man) {
+    let words = [];
+    const split = (node) => Array.from(node.childNodes).forEach((n) => {
+      if (n.nodeType === 3) {
+        const frag = document.createDocumentFragment();
+        n.textContent.split(/(\s+)/).forEach((part) => {
+          if (!part) return;
+          if (/^\s+$/.test(part)) frag.appendChild(document.createTextNode(" "));
+          else { const sp = document.createElement("span"); sp.className = "w"; sp.textContent = part; frag.appendChild(sp); }
+        });
+        n.replaceWith(frag);
+      } else if (n.nodeType === 1) {
+        if (n.classList.contains("pill")) n.classList.add("w"); else split(n);
+      }
+    });
+    split(man);
+    words = $$(".w", man);
+    const run = () => {
+      const r = man.getBoundingClientRect(), vh = innerHeight;
+      const p = Math.min(1, Math.max(0, (vh * 0.82 - r.top) / (r.height + vh * 0.3)));
+      const lit = Math.round(p * words.length * 1.08);
+      words.forEach((w, i) => w.classList.toggle("is-lit", i < lit));
+    };
+    if (reduce) words.forEach((w) => w.classList.add("is-lit"));
+    else { addEventListener("scroll", run, { passive: true }); addEventListener("resize", run); run(); }
+  }
+
+  /* ---------------- Timed cards (destinations deck) ---------------- */
+  $$("[data-deck]").forEach((deck) => {
+    const cards = $$("[data-dk]", deck);
+    const wrap = deck.closest("[data-deckwrap]") || document;
+    const count = $("[data-dk-count]", wrap), toggle = $("[data-dk-toggle]", wrap);
+    const MS = +deck.dataset.ms || 5200;
+    deck.style.setProperty("--dk-ms", MS + "ms");
+    let idx = 0, playing = !reduce, visible = false, hold = false, timer = null, hoverT = null;
+    const fine = matchMedia("(hover: hover) and (pointer: fine)").matches;
+    const pad = (n) => String(n + 1).padStart(2, "0");
+    const schedule = () => {
+      clearTimeout(timer);
+      if (playing && visible && !hold) timer = setTimeout(() => show(idx + 1), MS);
+    };
+    const show = (n, user) => {
+      idx = (n + cards.length) % cards.length;
+      cards.forEach((c, k) => {
+        const on = k === idx;
+        c.classList.toggle("is-on", on);
+        c.classList.remove("is-play");
+        $(".dk__hit", c).setAttribute("aria-expanded", String(on));
+        const body = $(".dk__body", c);
+        if (on) body.removeAttribute("inert"); else body.setAttribute("inert", "");
+      });
+      void deck.offsetWidth;
+      cards[idx].classList.add("is-play");
+      if (count) count.textContent = pad(idx);
+      if (user) hold = false;
+      schedule();
+    };
+    cards.forEach((c, k) => {
+      $(".dk__hit", c).addEventListener("click", () => show(k, true));
+      if (fine) c.addEventListener("pointerenter", () => {
+        if (k === idx) return;
+        clearTimeout(hoverT);
+        hoverT = setTimeout(() => show(k), 140);
+      });
+      c.addEventListener("pointerleave", () => clearTimeout(hoverT));
+    });
+    deck.addEventListener("pointerenter", () => { if (fine) { hold = true; deck.classList.add("is-paused"); clearTimeout(timer); } });
+    deck.addEventListener("pointerleave", () => { hold = false; deck.classList.remove("is-paused"); schedule(); });
+    deck.addEventListener("focusin", () => { hold = true; deck.classList.add("is-paused"); clearTimeout(timer); });
+    deck.addEventListener("focusout", () => { hold = false; deck.classList.remove("is-paused"); schedule(); });
+    deck.addEventListener("keydown", (e) => {
+      if (e.key === "ArrowRight" || e.key === "ArrowDown") { e.preventDefault(); show(idx + 1, true); }
+      if (e.key === "ArrowLeft" || e.key === "ArrowUp") { e.preventDefault(); show(idx - 1, true); }
+    });
+    const prev = $("[data-dk-prev]", wrap), next = $("[data-dk-next]", wrap);
+    if (prev) prev.addEventListener("click", () => show(idx - 1, true));
+    if (next) next.addEventListener("click", () => show(idx + 1, true));
+    const setPlaying = (v) => {
+      playing = v;
+      if (toggle) {
+        toggle.setAttribute("aria-pressed", String(v));
+        toggle.setAttribute("aria-label", v ? "Pause the slideshow" : "Play the slideshow");
+        toggle.innerHTML = v ? '<svg class="i" aria-hidden="true"><use href="#i-pause"/></svg>' : '<svg class="i" aria-hidden="true"><use href="#i-chev"/></svg>';
+      }
+      deck.classList.toggle("is-paused", !v);
+      if (v) show(idx); else clearTimeout(timer);
+    };
+    if (toggle) toggle.addEventListener("click", () => setPlaying(!playing));
+    if (!playing && toggle) setPlaying(false);
+    if ("IntersectionObserver" in window) {
+      new IntersectionObserver(([e]) => {
+        visible = e.isIntersecting;
+        if (visible) show(idx); else { clearTimeout(timer); cards[idx].classList.remove("is-play"); }
+      }, { threshold: 0.35 }).observe(deck);
+    } else { visible = true; show(0); }
+  });
+
+  /* ---------------- Hover list with floating photograph ---------------- */
+  const al = $("[data-al]"), mf = $("[data-mfloat]");
+  if (al && mf && matchMedia("(hover: hover) and (pointer: fine)").matches && !reduce) {
+    const imgs = $$("img", mf), rows = $$("a", al);
+    const f = { x: 0, y: 0, tx: 0, ty: 0, on: false };
+    let raf = null;
+    const loop = () => {
+      if (raf) return;
+      const step = () => {
+        const px = f.x;
+        f.x += (f.tx - f.x) * 0.14; f.y += (f.ty - f.y) * 0.14;
+        mf.style.setProperty("--x", f.x.toFixed(1) + "px");
+        mf.style.setProperty("--y", f.y.toFixed(1) + "px");
+        mf.style.setProperty("--rot", Math.max(-12, Math.min(12, (f.x - px) * 0.6)).toFixed(2) + "deg");
+        raf = (f.on || mf.classList.contains("is-on")) ? requestAnimationFrame(step) : null;
+      };
+      raf = requestAnimationFrame(step);
+    };
+    al.addEventListener("pointermove", (e) => { f.tx = e.clientX; f.ty = e.clientY; if (!f.on) { f.x = f.tx; f.y = f.ty; } });
+    rows.forEach((a) => a.addEventListener("pointerenter", () => {
+      imgs.forEach((im, k) => im.classList.toggle("is-on", k === +a.dataset.img));
+      rows.forEach((o) => o.classList.toggle("is-active", o === a));
+      mf.classList.add("is-on"); al.classList.add("is-hov"); f.on = true; loop();
+    }));
+    al.addEventListener("pointerleave", () => { mf.classList.remove("is-on"); al.classList.remove("is-hov"); f.on = false; });
+  }
+
+  /* ---------------- Live clocks ---------------- */
+  const clocks = $$("[data-tz]");
+  if (clocks.length && window.Intl && Intl.DateTimeFormat) {
+    const tick = () => {
+      const now = new Date();
+      clocks.forEach((c) => {
+        let hh, mm;
+        try {
+          const parts = new Intl.DateTimeFormat("en-GB", { timeZone: c.dataset.tz, hour: "2-digit", minute: "2-digit", hour12: false }).formatToParts(now);
+          hh = parts.find((p) => p.type === "hour").value; mm = parts.find((p) => p.type === "minute").value;
+        } catch (e) { return; }
+        if (hh === "24") hh = "00";
+        const h = +hh;
+        const phase = h >= 5 && h < 8 ? "Sunrise" : h >= 8 && h < 12 ? "Morning" : h >= 12 && h < 17 ? "Afternoon" : h >= 17 && h < 20 ? "Golden hour" : h >= 20 && h < 23 ? "Evening" : "Night";
+        $("[data-clock]", c).textContent = hh + ":" + mm;
+        $("[data-phase-label]", c).textContent = phase;
+        c.dataset.phase = h >= 7 && h < 19 ? "day" : "night";
+      });
+    };
+    tick();
+    setInterval(tick, 15000);
+  }
+
   /* ---------------- Region tabs (home) ---------------- */
   $$("[data-tabs]").forEach((tabs) => {
     const grid = tabs.nextElementSibling;
